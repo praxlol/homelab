@@ -1,0 +1,7 @@
+fastmcp>=2.12,<2.13
+google-api-python-client>=2.140
+google-auth>=2.30
+pypdfium2>=4.30
+pillow>=10.4
+python-docx>=1.1
+openpyxl>=3.1
