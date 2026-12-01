@@ -1,0 +1,58 @@
+name: mail_stack
+
+# Surgical Devices mail bridge: an MCP server that lets Claude read work mail
+# and save reply drafts with Google Drive attachments. It never sends mail.
+# Public URL: https://mail-mcp.praxplace.com/mcp (routed by proxy_stack/Traefik)
+
+services:
+  mail-mcp:
+    build: .
+    image: mail-mcp:latest
+    container_name: mail-mcp
+    hostname: mail-mcp
+    restart: unless-stopped
+    environment:
+      IMAP_HOST: ${IMAP_HOST:-mail.surgicaldevices.co.za}
+      IMAP_PORT: ${IMAP_PORT:-993}
+      IMAP_USER: ${IMAP_USER:-pascaleb@surgicaldevices.co.za}
+      IMAP_DRAFTS_FOLDER: ${IMAP_DRAFTS_FOLDER:-}      # empty = auto-detect
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+      DRIVE_FOLDER_ID: ${DRIVE_FOLDER_ID:-1PXvvkstkxwjtzopljVLKCG0LzziOUI0C}
+      BASE_URL: https://mail-mcp.praxplace.com
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      ALLOWED_EMAIL: ${ALLOWED_EMAIL:?set ALLOWED_EMAIL in .env}   # the one Google account allowed to sign in
+      MAX_DRAFTS_PER_HOUR: ${MAX_DRAFTS_PER_HOUR:-30}
+      MAX_ATTACHMENT_MB: ${MAX_ATTACHMENT_MB:-20}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-8}
+    # WHY secrets instead of env vars: env vars show up in `docker inspect`
+    # and Komodo's UI; secret files are only readable inside the container.
+    secrets:
+      - imap_password
+      - google_client_secret
+      - drive_service_account.json
+    # No published ports: only Traefik reaches it over the starr network.
+    networks:
+      - starr
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  imap_password:
+    file: ${APPDATA:?set APPDATA in .env}/mail-mcp/secrets/imap_password
+  google_client_secret:
+    file: ${APPDATA}/mail-mcp/secrets/google_client_secret
+  drive_service_account.json:
+    file: ${APPDATA}/mail-mcp/secrets/drive_service_account.json
+
+networks:
+  starr:
+    external: true

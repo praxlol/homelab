@@ -61,6 +61,13 @@ http:
     sparkyfitness:
       rule: "Host(`sparkyfitness.home.praxplace.com`)"
       service: sparkyfitness
+    mail-mcp:
+      rule: "Host(`mail-mcp.praxplace.com`)"
+      service: mail-mcp
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: mail-mcp.praxplace.com
       
   services:
     jellyfin:
@@ -117,3 +124,6 @@ http:
     sparkyfitness:
       loadBalancer:
         servers: [{ url: "http://10.1.1.161" }]
+    mail-mcp:
+      loadBalancer:
+        servers: [{ url: "http://mail-mcp:8000" }]
